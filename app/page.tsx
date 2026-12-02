@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Script from "next/script";
 import { WaitlistForm } from "./waitlist-form";
+import { getWaitlistDisplayCount } from "@/lib/waitlist";
 
 // Meta 픽셀: 랜딩 페이지에만 (대시보드 제외). 가입 시 Lead 이벤트는 waitlist-form에서 보냄
 const META_PIXEL_ID = "1077335882046000";
@@ -148,7 +149,8 @@ function Heading({ eyebrow, title, sub }: { eyebrow: string; title: string; sub:
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const waitlistCount = await getWaitlistDisplayCount();
   return (
     <>
       <Script id="meta-pixel" strategy="afterInteractive">
@@ -195,7 +197,7 @@ fbq('init','${META_PIXEL_ID}');fbq('track','PageView');`}
             your ear.
           </p>
           <div id="waitlist" className="rise rise-2 mt-6 scroll-mt-32">
-            <WaitlistForm />
+            <WaitlistForm waitlistCount={waitlistCount} />
           </div>
 
           {/* Two loops side by side; height is capped so both fit above the fold. */}
@@ -404,7 +406,7 @@ fbq('init','${META_PIXEL_ID}');fbq('track','PageView');`}
           </h2>
           <p className="mt-2 text-[17px] text-[#6e6e73] sm:text-[21px]">Meet x1. Your glasses, reimagined.</p>
           <div className="mt-8">
-            <WaitlistForm />
+            <WaitlistForm waitlistCount={waitlistCount} />
           </div>
         </section>
       </main>

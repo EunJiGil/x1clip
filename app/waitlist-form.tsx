@@ -17,7 +17,7 @@ function trackCheckout() {
   (window as { fbq?: (...args: unknown[]) => void }).fbq?.("track", "InitiateCheckout");
 }
 
-export function WaitlistForm() {
+export function WaitlistForm({ waitlistCount }: { waitlistCount?: number | null }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -113,8 +113,11 @@ export function WaitlistForm() {
           {message}
         </p>
       )}
+      {waitlistCount ? (
+        <p className="mt-3 text-[14px] text-[#6e6e73]">Join {waitlistCount}+ people on the waitlist</p>
+      ) : null}
       {PREORDER_URL && (
-        <p className="mt-3 text-[14px] text-[#6e6e73]">
+        <p className={`${waitlistCount ? "mt-1" : "mt-3"} text-[14px] text-[#6e6e73]`}>
           Already sure?{" "}
           <a href={PREORDER_URL} onClick={trackCheckout} className="text-accent hover:underline">
             Reserve now for $19 &rarr;

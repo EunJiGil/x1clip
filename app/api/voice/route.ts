@@ -7,6 +7,25 @@ import { addToAmazonCart } from "@/lib/amazonAgent";
 
 const IN_RATE = 16000;
 
+/** 마이크 소리 크기 (16-bit PCM): 말소리 rms 1000~5000이면 적당, 수백이면 작음, clip이 많으면 너무 큼 */
+function audioLevel(pcm: Buffer) {
+  const n = Math.floor(pcm.length / 2);
+  if (!n) return "";
+  let peak = 0;
+  let sumSq = 0;
+  let sum = 0;
+  let clip = 0;
+  for (let i = 0; i < n; i++) {
+    const v = pcm.readInt16LE(i * 2);
+    const a = Math.abs(v);
+    if (a > peak) peak = a;
+    if (a >= 32767) clip++;
+    sumSq += v * v;
+    sum += v;
+  }
+  return `peak=${peak} rms=${Math.round(Math.sqrt(sumSq / n))} dc=${Math.round(sum / n)} clip=${clip}`;
+}
+
 export async function POST(request: Request) {
   const t0 = Date.now();
   // 버튼을 누르자마자(녹음 시작 시점) 카메라에게 촬영 요청
@@ -16,7 +35,15 @@ export async function POST(request: Request) {
   try {
     const pcm = Buffer.from(await request.arrayBuffer());
     setActivity("thinking");
-    console.log(`[voice] ${pcm.length} bytes (${(pcm.length / 2 / IN_RATE).toFixed(1)}s)`);
+    console.log(`[voice] ${pcm.length} bytes (${(pcm.length / 2 / IN_RATE).toFixed(1)}s) ${audioLevel(pcm)}`);
+    if (process.env.NODE_ENV === "development") {
+      // 마이크 디버깅용: 마지막 녹음을 임시 폴더에 저장
+      const { writeFile } = await import("node:fs/promises");
+      const { join } = await import("node:path");
+      const { tmpdir } = await import("node:os");
+      const file = join(tmpdir(), "x1-last-voice.wav");
+      await writeFile(file, pcmToWav(pcm, IN_RATE)).catch(() => {});
+    }
 
     if (pcm.length < IN_RATE * 2 * 0.3) {
       reply = "I didn't catch that. Hold the button while you speak.";

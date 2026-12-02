@@ -4,7 +4,7 @@
 
 The working prototype is two off-the-shelf boards, an **M5Stack ATOM Echo** (button, mic, speaker) and an **ESP32-CAM**, about **$25 in parts**. A Next.js server on a laptop does speech-to-text, a vision LLM call and text-to-speech. From releasing the button to having the answer text takes about **2.8 s** (median of 14 real questions). See [Measured latency](#measured-latency).
 
-Built solo at **VexoHacks**, a hackathon held at Y Combinator, where it was a **finalist**. It's an early prototype, not a product. See [Limits](#notes-and-limits) and [What's next](#whats-next).
+Built at **VexoHacks**, a hackathon held at Y Combinator, where it was a **finalist**. It's an early prototype, not a product. See [Limits](#notes-and-limits) and [What's next](#whats-next).
 
 ### Demo (real prototype, real speed, not sped up)
 https://github.com/user-attachments/assets/21703cc4-f6f2-4690-8a8f-b9c350118c01
@@ -92,14 +92,12 @@ I haven't measured power draw yet.
 
 ```
 app/
-  page.tsx, waitlist-form.tsx   Waitlist landing page (deployed on Vercel)
-  dashboard/                    Live conversation dashboard
+  dashboard/                    Live conversation dashboard (/ redirects here)
   api/voice/                    Echo audio in → STT → vision LLM → TTS audio out
   api/capture/                  Camera long-poll: "take a photo now"
   api/frame/                    Camera JPEG upload / per-question photos
   api/state/                    Dashboard state (log, cart, device status)
   api/amazon/                   Amazon add-to-cart agent (login / add / status)
-  api/waitlist/                 Waitlist signups (Upstash Redis on Vercel, JSON file locally)
 lib/
   openai.ts                     STT, vision chat (JSON output), TTS
   store.ts                      In-memory state shared by the routes
@@ -109,6 +107,8 @@ firmware/
   atom_echo_agent/              ATOM Echo: push-to-talk streaming client
   esp32cam_frames/              ESP32-CAM: capture-on-request uploader
   atom_echo_test/               Mic/speaker loopback test
+  x1_xiao_agent/                Next prototype: one XIAO ESP32S3 Sense board (camera + mic + speaker amp)
+  xiao_bringup/                 XIAO camera / mic / PSRAM / Wi-Fi bring-up checks
 docs/                           README media
 ```
 
@@ -135,6 +135,7 @@ For each sketch, copy `secrets.example.h` to `secrets.h` and fill in the hotspot
 |---|---|---|
 | `firmware/atom_echo_agent` | `esp32:esp32:m5stack_atom` | Set **Upload Speed to 115200**, or uploads fail |
 | `firmware/esp32cam_frames` | `esp32:esp32:esp32cam` | Flash through the ESP32-CAM-MB board |
+| `firmware/x1_xiao_agent` (work in progress) | `esp32:esp32:XIAO_ESP32S3:PSRAM=opi` | One board replaces both of the above. PSRAM must be OPI |
 
 ```bash
 arduino-cli compile -u -p COM3 -b "esp32:esp32:m5stack_atom:UploadSpeed=115200" firmware/atom_echo_agent
@@ -143,20 +144,9 @@ arduino-cli compile -u -p COM4 -b esp32:esp32:esp32cam firmware/esp32cam_frames
 
 After that the devices only need USB power, from the laptop or a power bank.
 
-### 3. Waitlist site (Vercel)
-
-The landing page and `/api/waitlist` deploy to Vercel as they are. Connect **Upstash Redis** from the Vercel Marketplace (it provides `KV_REST_API_URL` and `KV_REST_API_TOKEN`) so signups persist. The device APIs are meant to run on the laptop, on the same network as the hardware.
-
 ## Tech
 
-Next.js 16 (App Router, route handlers) · TypeScript · Tailwind CSS 4 · OpenAI (gpt-4o-mini-transcribe, gpt-4.1-mini vision, gpt-4o-mini-tts) · Playwright · Upstash Redis · Vercel · Arduino / ESP32 (I2S PDM mic, I2S speaker, esp32-camera)
-
-## What's next
-
-- **No laptop.** Move the server to the cloud and use the phone as the hub (clip → BLE → phone → cloud), so x1 works outdoors.
-- **One board.** Replace the two modules with a single ESP32-S3 that has a camera and mic, and sleep between button presses.
-- **Faster answers.** Use streaming speech-to-text and speech-to-speech models instead of three separate calls.
-- **Power.** Measure the real current draw and size a small battery from it.
+Next.js 16 (App Router, route handlers) · TypeScript · Tailwind CSS 4 · OpenAI (gpt-4o-mini-transcribe, gpt-4.1-mini vision, gpt-4o-mini-tts) · Playwright · Arduino / ESP32 (I2S PDM mic, I2S speaker, esp32-camera)
 
 ## Notes and limits
 
@@ -168,8 +158,8 @@ Next.js 16 (App Router, route handlers) · TypeScript · Tailwind CSS 4 · OpenA
 
 ## What's next
 
+- **One board, one clip (in progress).** `firmware/x1_xiao_agent` moves everything onto a single Seeed XIAO ESP32S3 Sense (camera + PDM mic) with a MAX98357A amp and a small LiPo.
 - **Measure power draw** and find out how long a small battery lasts with the camera idle between questions.
-- **One board, one clip.** Replace the two dev boards and tape with a single small board that clips onto the glasses arm.
 - **Faster answers.** Log time to first audio, and start speaking the reply while it is still being generated.
 - **Run without the laptop.** Move the server off the laptop hotspot so x1 works over a phone connection.
 

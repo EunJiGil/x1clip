@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "x1 — Join the Waitlist",
-  description: "Turn any dumb eyeglasses into AI glasses. Join the x1 waitlist.",
+  title: "x1 — DIY AI glasses",
+  description: "Turn any eyeglasses into AI glasses with a camera, mic and speaker clip.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
